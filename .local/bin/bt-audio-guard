@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Keep whitelisted Bluetooth headphones connected and audible
+#
+# - Reconnects them at login and after resume from suspend
+# - Self-heals the WirePlumber "unknown transport" state (headphones connected
+#   but no audio sink appears) by restarting WirePlumber and reconnecting
+#
+# Devices: ~/.config/bt-audio-guard/devices (one MAC per line, # comments)
+# Runs as the bt-audio-guard.service user unit
+
+set -uo pipefail
+
+DEVICES_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/bt-audio-guard/devices"
+HEAL_COOLDOWN=60
+
+log() { echo "bt-audio-guard: $*"; }
+
+devices() {
+  [[ -r $DEVICES_FILE ]] || return 0
+  grep -vE '^[[:space:]]*#' "$DEVICES_FILE" | grep -oE '([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}' | tr 'a-f' 'A-F'
+}
+
+field() { bluetoothctl info "$1" 2>/dev/null | awk -v k="$2:" '$1 == k { print $2; exit }'; }
+
+adapter_ready() {
+  local _
+  for _ in $(seq 1 30); do
+    bluetoothctl show 2>/dev/null | grep -q 'Powered: yes' && return 0
+    sleep 2
+  done
+  return 1
+}
+
+connect_one() {
+  local mac=$1
+  [[ $(field "$mac" Paired) == yes ]] || return 0
+  [[ $(field "$mac" Connected) == yes ]] && return 0
+  # off or out of range is normal, so failures stay quiet
+  if bluetoothctl --timeout 12 connect "$mac" 2>/dev/null | grep -q 'Connection successful'; then
+    log "connected $mac"
+  fi
+}
+
+connect_all() {
+  adapter_ready || { log "adapter not powered, skipping"; return 0; }
+  local mac
+  for mac in $(devices); do connect_one "$mac"; done
+}
+
+watch_resume() {
+  gdbus monitor --system --dest org.freedesktop.login1 --object-path /org/freedesktop/login1 2>/dev/null |
+    while read -r line; do
+      if [[ $line == *"PrepareForSleep (false"* ]]; then
+        sleep 4
+        connect_all
+      fi
+    done
+}
+
+watch_wireplumber() {
+  local last=0 mac now
+  journalctl --user -f -n 0 -o cat -u wireplumber 2>/dev/null |
+    while read -r line; do
+      [[ $line == *"unknown transport '/org/bluez/"*"/dev_"* ]] || continue
+      now=$(date +%s)
+      (( now - last < HEAL_COOLDOWN )) && continue
+      last=$now
+      mac=$(sed -nE "s|.*/dev_([0-9A-F_]{17}).*|\1|p" <<<"$line" | tr '_' ':')
+      log "WirePlumber lost track of ${mac:-a device}, restarting it"
+      systemctl --user restart wireplumber
+      sleep 3
+      if [[ -n $mac ]]; then
+        bluetoothctl disconnect "$mac" >/dev/null 2>&1
+        sleep 2
+        bluetoothctl --timeout 12 connect "$mac" >/dev/null 2>&1 && log "reconnected $mac"
+      fi
+    done
+}
+
+connect_all
+watch_resume &
+watch_wireplumber &
+# if either watcher dies, exit so systemd restarts the whole guard
+wait -n
+exit 1

@@ -1,0 +1,12 @@
+[Unit]
+Description=Keep whitelisted Bluetooth headphones connected and audible
+After=pipewire.service wireplumber.service pipewire-pulse.service
+Wants=wireplumber.service
+
+[Service]
+ExecStart=%h/.local/bin/bt-audio-guard
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
