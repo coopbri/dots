@@ -40,8 +40,7 @@
         "custom/gpu",
         // Disabled to keep the bar compact; uncomment to show root disk usage
         // "disk",
-        // TODO figure out why backlight not working (probs need install pkg)
-        "backlight",
+        "group/brightness",
         // "keyboard-state",
         // "sway/language",
         "battery"
@@ -203,9 +202,28 @@
             "critical": 95
         }
     },
+    "group/brightness": {
+        "orientation": "horizontal",
+        // click the readout to show or hide the slider
+        "drawer": {
+            "click-to-reveal": true,
+            "transition-duration": 300,
+            "transition-left-to-right": true
+        },
+        "modules": ["backlight", "backlight/slider"]
+    },
+    "backlight/slider": {
+        "device": "intel_backlight",
+        // keep the screen from blanking (brightnessctl wrapper uses the same floor)
+        "min": 5,
+        "max": 100,
+        "orientation": "horizontal"
+    },
     "backlight": {
-        // "device": "acpi_video1",
+        "device": "intel_backlight",
         "format": "{percent}% {icon}",
+        "on-scroll-up": "$HOME/.local/bin/brightnessctl -q set 2%+",
+        "on-scroll-down": "$HOME/.local/bin/brightnessctl -q set 2%-",
         "format-icons": [
             "",
             "",
