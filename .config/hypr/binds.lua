@@ -87,6 +87,17 @@ hl.bind("XF86AudioPrev",        hl.dsp.exec_cmd("playerctl previous"),          
 
 
 --------------------
+---- BRIGHTNESS ----
+--------------------
+
+-- wrapper keeps the backlight from going below 5%
+local brightness = os.getenv("HOME") .. "/.local/bin/brightnessctl -q set "
+
+hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd(brightness .. "5%+"), { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd(brightness .. "5%-"), { locked = true, repeating = true })
+
+
+--------------------
 ---- SCREENSHOT ----
 --------------------
 
