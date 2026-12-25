@@ -121,7 +121,13 @@ window#waybar.hidden {
 
 #battery {
   background-color: #f38ba8;
-  margin-right: 10px;
+}
+
+/* align the rightmost module to Hyprland gaps_out (10px): 7px here plus each
+   pill's 3px margin, so it holds whichever module is last (battery hides on
+   machines without one, and GTK3 :last-child still counts hidden widgets) */
+.modules-right {
+  margin-right: 7px;
 }
 @keyframes blink {
   to {
