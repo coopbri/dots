@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Wrap brightnessctl so the backlight never drops below a floor (a 0 backlight
+# blanks the screen and is hard to recover from without seeing it)
+#
+# Floor is BRIGHTNESS_MIN_PERCENT of the device max (default 5). The real
+# --min-value only takes raw units ("5%" is read as 5/24000), so convert here.
+# Calls that pick a device or class, or pass their own floor, go through untouched
+
+set -euo pipefail
+
+real=/usr/bin/brightnessctl
+min_pct="${BRIGHTNESS_MIN_PERCENT:-5}"
+
+for arg in "$@"; do
+	case "$arg" in
+		-d* | --device* | -c* | --class* | -n* | --min-value*) exec "$real" "$@" ;;
+	esac
+done
+
+max=$("$real" max 2>/dev/null) || exec "$real" "$@"
+floor=$(( max * min_pct / 100 ))
+(( floor < 1 )) && floor=1
+
+exec "$real" --min-value="$floor" "$@"
