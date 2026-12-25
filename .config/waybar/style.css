@@ -149,44 +149,6 @@ window#waybar.hidden {
   background-color: #fab387;
 }
 
-/* readout + slider share one pill */
-#brightness {
-  border-radius: 4px;
-  margin: 6px 3px;
-  background-color: #fab387;
-}
-
-#brightness #backlight {
-  margin: 0;
-  padding-right: 6px;
-}
-
-#backlight-slider {
-  padding: 0 12px 0 0;
-}
-
-#backlight-slider slider {
-  min-height: 0;
-  min-width: 0;
-  opacity: 0;
-  background-image: none;
-  border: none;
-  box-shadow: none;
-}
-
-#backlight-slider trough {
-  min-height: 8px;
-  min-width: 80px;
-  border-radius: 4px;
-  background-color: rgba(24, 24, 37, 0.25);
-}
-
-#backlight-slider highlight {
-  min-width: 8px;
-  border-radius: 4px;
-  background-color: #181825;
-}
-
 #pulseaudio {
   background-color: #f9e2af;
 }
